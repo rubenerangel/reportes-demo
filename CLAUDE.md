@@ -11,7 +11,7 @@ Sales-report demo for small businesses: read a sales CSV, compute KPIs in code, 
 ```zsh
 npx tsx src/report.ts [ruta] > out/report.json  # ruta defaults to data/ventas.csv; calls the Claude API; needs ANTHROPIC_API_KEY in the environment
 npx tsx src/eval-numbers.ts               # checks out/report.json; exit 1 on failure
-npx tsc --noEmit src/*.ts                 # typecheck (there is no tsconfig.json)
+npx tsc                                   # typecheck
 ```
 
 There is no test runner, linter or npm script. `out/` is gitignored.
