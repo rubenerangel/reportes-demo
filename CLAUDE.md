@@ -21,8 +21,8 @@ There is no test runner, linter or npm script. `out/` is gitignored. Scripts mus
 
 The core invariant: **every number in the narrative must come from the KPIs computed in code.** The model never calculates.
 
-- `src/report.ts` exports `generarReporte(ruta)`, which parses the CSV with `csv-parse`, builds `kpis` (`total`, `unidades`, `porSucursal`, `porProducto`, where sales = `unidades * precio`), then calls `client.messages.parse` with a Zod schema via `zodOutputFormat`. It returns `{ kpis, reporte, usage, filasExcluidas }`; run as a script, it prints that as JSON to stdout. Importing it does not call the API.
-- `src/eval-numbers.ts` exports `revisarCifras(kpis, reporte)`, which extracts every number from the narrative and returns `{ revisados, fallos }` with the ones that are not a KPI value. Run as a script, it checks `out/report.json`, so changes to the output of `report.ts` must keep it in sync.
+- `src/report.ts` exports `calcularKpis(ruta)`, which parses the CSV with `csv-parse` and returns `{ kpis, filasExcluidas }` without calling the API, and `generarReporte(ruta)`, which calls it and then `client.messages.parse` with a Zod schema via `zodOutputFormat`. `kpis` (type `Kpis`) holds `total`, `unidades`, `porSucursal` and `porProducto` (sales = `unidades * precio`), the shares `participacionSucursal` and `participacionProducto` (percent, one decimal) and the counts `numSucursales`, `numProductos` and `numFilasExcluidas`. A group's shares stay empty (`{}`) when the total is not positive or any value in the group is negative, because the percentage would be meaningless. `generarReporte` returns `{ kpis, reporte, usage, filasExcluidas }`; run as a script, it prints that as JSON to stdout. Importing the module does not call the API.
+- `src/eval-numbers.ts` exports `revisarCifras(kpis, reporte)`. It removes branch and product names from the narrative (they may hold digits, like `Cemento 50kg`), extracts every remaining number with its sign, reads it in Spanish format (dot for thousands, comma for decimals) and returns `{ revisados, fallos }` with the ones that are not a value anywhere in `kpis`. The system prompt in `report.ts` asks for exact figures in that format, so the two must change together. Run as a script, it checks `out/report.json`, so changes to the output of `report.ts` must keep it in sync.
 - `src/run-evals.ts` runs `generarReporte` on each `evals/cases/*.csv` in order, one at a time, checks it with `revisarCifras` and prints one line per case. A case that throws or returns no report counts as a failure and the run continues.
 - `evals/cases/*.csv` are eval inputs (`base`, `devoluciones` with negative units, `celdas-vacias` with empty cells).
 
@@ -32,7 +32,8 @@ CSV contract: header `fecha,sucursal,producto,unidades,precio`. Negative `unidad
 
 ## Known gaps
 
-- `revisarCifras` skips numbers below 100 and drops the minus sign, so invented percentages, short figures like "9,5 millones" and sign errors pass.
+- `revisarCifras` is strict by design: rounded or abbreviated figures ("63%", "9,5 millones"), English-style decimals ("62.6" reads as 626) and dates fail. A name with digits is only removed when written as in the CSV (case is ignored).
+- No eval case has an empty share group (all values are positive), so the prompt line that forbids percentages in that situation has not been exercised against the model.
 - The runner only checks that cited numbers are KPIs: it has no expected values per case, so wrongly computed KPIs pass, and a narrative with no numbers passes.
 
 ## Conventions
