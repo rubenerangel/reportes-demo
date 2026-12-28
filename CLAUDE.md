@@ -40,3 +40,4 @@ CSV contract: header `fecha,sucursal,producto,unidades,precio`. Negative `unidad
 
 - Domain identifiers, CSV columns, prompts and model output are in Spanish (`kpis.porSucursal`, `Reporte`). Keep that style in existing code.
 - Commits: Conventional Commits with the type prefix in English and the description in Spanish, because the product targets Latin America and Spain (for example `feat: recibir la ruta del CSV como argumento`).
+- `README.md` is in English; its commands must match the Commands section of this file.
